@@ -1,10 +1,9 @@
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 public class Main2 {
     public static void main(String[] args) {
@@ -20,35 +19,10 @@ Pomiń kategorie, w których mniej niż 3 transakcje miały miejsce w ciągu ost
 
     private static Map<Category, Transaction> medianByCategory(List<Transaction> transactions){
 
-        Map<Category, List<Transaction>> grouped = new HashMap<>();
-        Map<Category, Integer> recentCount = new HashMap<>();
-
-        for (Transaction t : transactions) {
-            Category c = t.getCategory();
-
-            if (!grouped.containsKey(c)) {
-                grouped.put(c, new ArrayList<>());
-                recentCount.put(c, 0);
-            }
-            grouped.get(c).add(t);
-
-            if (t.getTimeStamp().isAfter(LocalDateTime.now().minusDays(30))) {
-                recentCount.put(c, recentCount.get(c) + 1);
-            }
-        }
-
-        Map<Category, Transaction> result = new HashMap<>();
-
-        for (Map.Entry<Category, List<Transaction>> entry : grouped.entrySet()) {
-            Category c = entry.getKey();
-
-            if (recentCount.get(c) < 3) {
-                continue;
-            }
-            result.put(c, medianTransaction(entry.getValue()));
-        }
-
-        return result;
+        return transactions.stream().collect(Collectors.groupingBy(Transaction::getCategory)).entrySet().stream()
+                .filter(e -> e.getValue()
+                        .stream().filter(t -> t.getTimeStamp().isAfter(LocalDateTime.now().minusDays(30))).count() >= 3)
+                .collect(Collectors.toMap(Map.Entry::getKey, e -> medianTransaction(e.getValue())));
     }
 
     private static Transaction medianTransaction(List<Transaction> transactions){
